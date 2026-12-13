@@ -1,0 +1,23 @@
+{
+  "game_engine_version": "1.0.0",
+  "v2_contract_version": "1.0.0",
+  "v2_root": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio_V2",
+  "v1_root": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio",
+  "v1_checkpoint_exists": true,
+  "missing_modules": [],
+  "module_sha256": {
+    "core/scene.py": "c1127579301b08dcb332c08a60af2734af2ad4a0a09795ee790e2ebf49f64056",
+    "core/style.py": "46e743188f47ed5c57e0eadf0a839ed344082d0683bf4a538bcf6f5c6264a237",
+    "core/color.py": "08fa3bbd7a934429a457b75fde8a126fcc6f45da7b3fda21f7eb49ceaa952a24",
+    "core/color_system.py": "77e84031399cafd6de20d44ff4eff8f998fff7dc80e1870fab228e361dba97cd",
+    "core/gradients.py": "f9d4378b59943e708f24f35c48561c7804168f1720e0c78e1b610344ad8586bd",
+    "core/lighting.py": "1db5f14963938a03a335a3c93690060f76ca9b1be545eaa335fee85f1bdb0175",
+    "core/materials.py": "d9e2ae5880a9048c1f186cb58e211c717978880314eae0a38ac62a12acce8885",
+    "core/composition.py": "867f6bdac34c2705c463f5837aa6553b522fe8138ed3007f4b982437ab247a9c",
+    "core/transform.py": "611088a575be34d1f1f72be44b8935259a1ad03da5e2ced364891c12fe3a94ea",
+    "exporters/svg.py": "08b47dd81fdc933ba19ee7e9d4892a7fb4434c4f6cec09a8d6f58587bfae5b0c",
+    "geometry/primitives.py": "4497e3fd5ae579a769946ec28f1409eace979b23a9b93c98303fb8cfbbeb01f7",
+    "geometry/curves.py": "428021df15f2a633a1d015ae3f45b35f36ce0e7acbfb682e32a040984743e1cb"
+  },
+  "status": "OK"
+}

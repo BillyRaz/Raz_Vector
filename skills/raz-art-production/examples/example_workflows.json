@@ -1,0 +1,25 @@
+{
+  "skill": "raz-art-production",
+  "examples": [
+    {
+      "name": "run_v2_benchmark_suite",
+      "cwd": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio_V2",
+      "command": "python3 raz_art.py benchmark"
+    },
+    {
+      "name": "generate_seamless_stone_textures",
+      "cwd": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio_V2",
+      "command": "python3 raz_art.py build-texture --name dungeon_stone --size 512 --cells 6 --seed 101"
+    },
+    {
+      "name": "validate_game_ui_sprite_padding",
+      "cwd": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio_V2",
+      "command": "python3 raz_art.py validate --preview output_benchmarks/png/06_dark_fantasy_rpg_inventory.png --expect-padding"
+    },
+    {
+      "name": "verify_stable_v1_baseline",
+      "cwd": "/home/deck/RAZ_STUDIO/RAZ_Vector_Studio",
+      "command": "python3 -m unittest discover -s tests -v"
+    }
+  ]
+}

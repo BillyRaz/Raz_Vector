@@ -1,0 +1,137 @@
+{
+  "design_title": "Art Deco Botanical Rosette \u2014 Seamless Tile",
+  "collection": "decorative_patterns",
+  "preset": "art_deco_rosette",
+  "statuses": {
+    "valid_eps_syntax": "PASS",
+    "ghostscript_rendering": "PASS",
+    "vector_geometry_integrity": "PASS",
+    "svg_eps_visual_consistency": "PASS",
+    "illustrator_compatibility": "unverified",
+    "marketplace_technical_compliance": "unverified"
+  },
+  "local_stock_prechecks": {
+    "artwork_area_mp": 9.0,
+    "shutterstock_area_range_4_to_25_mp": true,
+    "eps_under_100mb": true,
+    "zero_embedded_rasters": true,
+    "note": "Local geometric/file checks only. Final marketplace compliance remains 'unverified' until Illustrator 8/10 opening and human authorship/policy eligibility are confirmed."
+  },
+  "unsupported_eps_effects": [],
+  "svg": {
+    "file": "/home/deck/Raz_Vector/engines/vector_studio_v1/output/masters/gallery_art_deco.svg",
+    "exists": true,
+    "size_bytes": 30468,
+    "viewBox": "0 0 3000 3000",
+    "width": "3000",
+    "height": "3000",
+    "canvas_width": 3000.0,
+    "canvas_height": 3000.0,
+    "artwork_area_mp": 9.0,
+    "path_count": 145,
+    "shape_count": 1,
+    "raster_elements": 0,
+    "text_elements": 0,
+    "clip_count": 1,
+    "valid": true,
+    "issues": [],
+    "warnings": []
+  },
+  "eps": {
+    "file": "/home/deck/Raz_Vector/engines/vector_studio_v1/output/eps/gallery_art_deco.eps",
+    "exists": true,
+    "size_bytes": 49619,
+    "has_tiff_preview_header": false,
+    "embedded_native_comment_bytes": 0,
+    "bounding_box": [
+      0,
+      0,
+      3000,
+      3000
+    ],
+    "width": 3000,
+    "height": 3000,
+    "artwork_area_mp": 9.0,
+    "vector_operator_count": 1162,
+    "geometry_stats": {
+      "path_construct_ops": 940,
+      "paint_ops": 222,
+      "clip_ops": 3,
+      "gsave_count": 3,
+      "grestore_count": 2,
+      "stack_balanced": false
+    },
+    "ghostscript_bbox": [
+      -1.0,
+      0.0,
+      3001.0,
+      3001.0
+    ],
+    "bbox_within_declared": true,
+    "valid_eps_syntax": "PASS",
+    "ghostscript_rendering": "PASS",
+    "vector_geometry_integrity": "PASS",
+    "illustrator_compatibility": "unverified",
+    "illustrator_note": "EPS targets EPSF-3.0 / PostScript LanguageLevel 2 pure-vector subset for Illustrator 8/10 compatibility, verified in Ghostscript; actual Adobe Illustrator opening has not been tested on Linux.",
+    "issues": [],
+    "warnings": [
+      "Unbalanced gsave/grestore count (3 vs 2)"
+    ]
+  },
+  "svg_eps_consistency": {
+    "status": "PASS",
+    "mean_abs_rgb_diff": 0.561,
+    "differing_pixel_ratio": 0.01414,
+    "compared_size": "800x800"
+  },
+  "transparency": {
+    "status": "PASS",
+    "width": 1200,
+    "height": 1200,
+    "has_transparent_pixels": true,
+    "has_opaque_pixels": true,
+    "issues": []
+  },
+  "seamless_continuity": {
+    "status": "PASS",
+    "top_bottom_mean_diff": 0.004,
+    "left_right_mean_diff": 0.016
+  },
+  "visual_fingerprint": "6933336969333369",
+  "provenance": {
+    "design_id": "dp_01_art_deco_rosette",
+    "title": "Art Deco Botanical Rosette \u2014 Seamless Tile",
+    "collection": "decorative_patterns",
+    "preset": "art_deco_rosette",
+    "creation_method": "procedural_vector_engine_development_sample",
+    "design_parameters": {
+      "width": 3000,
+      "height": 3000,
+      "palette": "emerald_cream",
+      "seed": 11,
+      "composition": "balanced",
+      "density": 0.65,
+      "negative_space": 0.3,
+      "color_balance": 0.5,
+      "stroke_width": 12.0,
+      "shape_scale": 1.0,
+      "symmetry": 8,
+      "repetition": 4,
+      "curve_smoothness": 0.85,
+      "background_color": null,
+      "ornament_complexity": 0.7,
+      "seamless": true
+    },
+    "generator_version": "RAZ Vector Studio 1.0.0-dev",
+    "artist_modifications": [],
+    "creation_date": "2026-12-13T04:17:46Z",
+    "source_dependencies": [
+      "Python standard library",
+      "RAZ Vector Studio canonical scene graph"
+    ],
+    "human_review_status": "pending_human_review",
+    "marketplace_eligibility_status": "internal_development_sample_not_cleared_for_stock_submission",
+    "eligibility_notes": "Generated as an internal development demonstration. Stock marketplaces such as Shutterstock prohibit AI-generated contributor artwork; human artistic direction, manual review, and independent marketplace policy verification are required before submission."
+  },
+  "export_backend": "python"
+}

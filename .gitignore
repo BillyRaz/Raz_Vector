@@ -1,0 +1,41 @@
+# ---- Generated production output (inside engines only) ----
+engines/*/output/
+engines/*/output_*/
+engines/*/gallery/
+engines/*/gallery_*/
+engines/*/releases/
+engines/*/releases_*/
+engines/*/benchmarks/out/
+output/
+output_*/
+*.log
+*.tmp
+
+# ---- Runtime binaries (Vector Craft / Effect Craft) ----
+runtime/
+*.appimage
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# ---- Local credentials & secrets (never commit) ----
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.json

@@ -1,0 +1,6 @@
+# RAZ Vector — core Python dependency
+#
+# The three engines are deliberately close to stdlib-only. The single hard
+# requirement is pycairo, which renders every PNG/JPEG preview and supplies the
+# Cairo path backend. Everything else is optional and detected at runtime.
+pycairo>=1.26

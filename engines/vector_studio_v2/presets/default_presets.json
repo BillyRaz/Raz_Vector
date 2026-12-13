@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "presets": [
+    {
+      "collection": "business_finance",
+      "preset": "executive_analytics_suite",
+      "palette": "corporate_blue",
+      "width": 4000,
+      "height": 3000,
+      "seed": 101
+    },
+    {
+      "collection": "technology_cybersecurity",
+      "preset": "cyber_shield_core",
+      "palette": "cyberpunk_neon",
+      "width": 4000,
+      "height": 3000,
+      "seed": 202
+    },
+    {
+      "collection": "abstract_backgrounds",
+      "preset": "waves",
+      "palette": "ocean_blue",
+      "width": 4000,
+      "height": 3000,
+      "seed": 303
+    },
+    {
+      "collection": "decorative_patterns",
+      "preset": "art_deco_rosette",
+      "palette": "emerald_cream",
+      "width": 3000,
+      "height": 3000,
+      "seed": 404,
+      "seamless": true
+    },
+    {
+      "collection": "fantasy_scifi_hud",
+      "preset": "arcane_circle",
+      "palette": "dark_fantasy",
+      "width": 4000,
+      "height": 3000,
+      "seed": 505
+    }
+  ]
+}

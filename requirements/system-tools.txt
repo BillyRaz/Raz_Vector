@@ -1,0 +1,21 @@
+# System tools (install with your package manager, not pip)
+#
+# REQUIRED for PNG previews and QA
+#   cairo            libcairo2 (Linux) / cairo via Homebrew or MSYS2 (Windows)
+#   pkg-config       needed to build pycairo from source
+#
+# STRONGLY RECOMMENDED
+#   rsvg-convert     librsvg2-bin          SVG -> PNG rendering used by Game Art Studio
+#   ghostscript      ghostscript           EPS syntax + render validation (V1/V2 stock profiles)
+#
+# OPTIONAL
+#   ffmpeg           ffmpeg                motion-graphics MP4/WebM + VFX video
+#   cjpeg            libjpeg-turbo-progs   JPEG output
+#   pdftoppm         poppler-utils         PDF raster checks
+#   inkscape         inkscape              extra SVG preview backend (auto-detected)
+#
+# OPTIONAL THIRD-PARTY RUNTIMES (not bundled, never vendored)
+#   Vector Craft     https://github.com/storytold/vectorcraft   (MIT OR Apache-2.0)
+#   Effect Craft     https://github.com/storytold/effectcraft    (MIT OR Apache-2.0)
+#
+# See docs/LICENSING.md for the full redistribution position.
