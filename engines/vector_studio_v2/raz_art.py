@@ -22,13 +22,17 @@ if str(V2_ROOT) not in sys.path:
 
 from benchmarks.suite import run_benchmark_suite
 from core.color_system import BUILTIN_STYLE_PALETTES, validate_ui_contrast
+from core.effectcraft_bridge import detect_effectcraft
 from core.materials import list_materials
 from core.profiles import list_profiles
 from core.textures_vfx import generate_seamless_stone_texture_set
+from core.vectorcraft import detect_vectorcraft
 from core.visual_qa import evaluate_visual_quality
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
+    vc = detect_vectorcraft()
+    ec = detect_effectcraft()
     print(json.dumps({
         "engine": "RAZ Vector Studio V2 (Experimental)",
         "v2_root": str(V2_ROOT),
@@ -39,8 +43,12 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
             "gs": shutil.which("gs"),
             "rsvg_convert": shutil.which("rsvg-convert"),
             "ffmpeg": shutil.which("ffmpeg"),
-            "vectorcraft_cli": str(V2_ROOT / "runtime" / "bin" / "vectorcraft-cli") if (V2_ROOT / "runtime" / "bin" / "vectorcraft-cli").exists() else None,
-            "effectcraft_cli": str(V2_ROOT / "runtime" / "bin" / "effectcraft-cli") if (V2_ROOT / "runtime" / "bin" / "effectcraft-cli").exists() else None,
+            "vectorcraft_cli": str(vc.cli_path) if vc.cli_path else None,
+            "vectorcraft_version": vc.version,
+            "vectorcraft_source": vc.source,
+            "effectcraft_cli": str(ec.cli_path) if ec.cli_path else None,
+            "effectcraft_version": ec.version,
+            "effectcraft_source": ec.source,
         },
         "profiles_count": len(list_profiles()),
         "materials_count": len(list_materials()),

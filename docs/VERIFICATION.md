@@ -1,9 +1,12 @@
 # VERIFICATION REPORT
 
-**Date:** 2026-12-13
-**Environment:** SteamOS, Linux x86-64, Python 3.14.6, Cairo 1.29.0,
+**Date:** 2026-12-13 (SteamOS baseline); 2026-12-14 (Android ARM64 addendum)
+**Environment (baseline):** SteamOS, Linux x86-64, Python 3.14.6, Cairo 1.29.0,
 Ghostscript 10.07.1, rsvg-convert 2.62.3, ffmpeg 8.1.2
-**Commit under test:** the migration commit on `main` (see `git log`)
+**Environment (addendum):** Android ARM64, Ubuntu 26.04.1 PRoot, Python 3.14.4,
+Cairo 1.29.2, Ghostscript 10.06.0, rsvg-convert 2.61.3, ffmpeg 8.0.1
+**Commit under test:** the migration commit plus the 2026-12-14 mobile/animation
+working-tree changes (committed locally for owner review; see `git log`)
 
 This file records what was actually executed. Anything not listed here was not tested.
 
@@ -159,12 +162,14 @@ Hardcoded paths were removed during migration from:
 | Item | Status |
 |---|---|
 | Windows end-to-end | **Not run.** Documented in `INSTALL_WINDOWS.md`. |
-| Android ARM64 (Termux + PRoot) | **Not run.** Documented in `INSTALL_ANDROID_ARM64.md`; matrix in `MOBILE_COMPATIBILITY.md`. |
-| Vector Craft CLI round-trip in this repo | Not executable here — the repo intentionally does not vendor the 127 MB AppImage binaries. Detection code path is unit-tested; a live round-trip requires the upstream AppImage. |
+| Android ARM64 (Termux + PRoot) | **Verified 2026-12-14** for doctors, all 46 tests, `smoke_art.py` 16/16, native animation QA, and real output from all three engines. Full V2 benchmark, Game Art UI kit/atlas/Unity export and 1080p animation were **not** run. See §10. |
+| Vector Craft / Effect Craft CLI | **Native ARM64 CLI verified on-device** (0.25.3 / 0.26.0). AppImage ARM64 builds are still unavailable. |
 | Illustrator 8/10 opening of exported EPS | **Unverified by definition** on Linux. QA reports correctly say `unverified`. |
 | Marketplace acceptance | **Unverified.** Local geometric prechecks only. |
-| Unity import into a live project | Manifest/importer generation verified; importing into an actual Unity project requires an isolated project and owner authorization. |
+| Unity import into a live project | Manifest/importer generation verified on desktop; importing into an actual Unity project requires an isolated project and owner authorization. No Unity editor on the Android device. |
 | V2 `05–08` visual QA | WARN (see §3). |
+| Android full V2 12-asset benchmark | **Not rerun on device.** Animation QA used six scenes instead. |
+| Android long/high-res animation | **Not profiled.** Only 384 px / 16 fps / 2 s / 32 frames. |
 
 ---
 
@@ -180,3 +185,95 @@ python3 engines/vector_studio_v2/raz_art.py benchmark --out-dir /tmp/raz_bench
 
 Expected: `ALL SUITES PASSED`, `16/16 checks passed`, a 12-asset benchmark with
 `benchmark_count: 12`.
+
+---
+
+## 10. Android ARM64 on-device verification (2026-12-14)
+
+**Device environment:** Android ARM64, Ubuntu 26.04.1 PRoot, kernel
+`6.17.0-PRoot-Distro`, `aarch64`, glibc 2.43, Python 3.14.4 in the repo `.venv`,
+pycairo/Cairo 1.29.2, rsvg-convert 2.61.3, Ghostscript 10.06.0, ffmpeg 8.0.1,
+7.5 GB RAM. `/sdcard/Download` writable.
+
+**Important environment note:** the bare `/usr/bin/python3` has no pycairo. All
+commands below were run with `.venv/bin/python3` or after
+`source .venv/bin/activate`. A bare `python3` fails at `import cairo`.
+
+### 10.1 Test suites
+
+Command: `bash scripts/run_all_tests.sh`
+
+| Suite | Tests | Result |
+|---|---|---|
+| Vector Studio V1 | 8 | **OK** (2 skipped) |
+| Vector Studio V2 | 12 | **OK** (2 skipped) |
+| Game Art Studio | 9 | **OK** |
+| Migration / integration | 17 | **OK** |
+| **Total** | **46** | **ALL SUITES PASSED** (42 passed, 4 skipped) |
+
+The same four production-artifact checks skip by design (see §1). No failures.
+
+### 10.2 End-to-end artwork
+
+Command: `python3 scripts/smoke_art.py` → **16/16 checks passed**
+
+- V1 `smoke_waves`: SVG + EPS (30,401 B) + transparent PNG + report;
+  `valid_eps_syntax`, `ghostscript_rendering`, `vector_geometry_integrity`,
+  `svg_eps_visual_consistency` all **PASS**; `raster_elements=0`; deterministic seed
+  `e9558e774e71`; seed 43 differs.
+- V2 texture: 5 maps (albedo, height, normal, roughness, packed mask).
+- Game Art: sword item, 5 PNGs (256/128/64/48/32), transparent background sampled.
+- Visual inspection on-device: V1 waves, V2 stone normal, Game Art sword. The sword
+  silhouette reads at 128 px with clean alpha edges.
+
+### 10.3 Doctors and native CLI integration
+
+| Check | Result |
+|---|---|
+| V1 `doctor` | OK; pycairo 1.29.2, gs 10.06.0, rsvg-convert 2.61.3, ffmpeg 8.0.1 |
+| V2 `doctor` | OK; 6 profiles, 15 materials, 5 palettes |
+| Game Art `doctor` | OK; 8 themes, 5 profiles, 25 item categories, 18 abilities |
+| VectorCraft CLI | `vectorcraft-cli 0.25.3` at `/usr/bin`, also `runtime/bin` symlink |
+| EffectCraft CLI | `effectcraft-cli 0.26.0` at `/usr/bin`, also `runtime/bin` symlink |
+
+Live checks (not only discovery):
+
+- `vectorcraft-cli info <smoke_waves.svg>` → artboard `4000×3000`, no fonts.
+- `vectorcraft-cli convert <svg> /tmp/vc_roundtrip.pdf` → PDF, 9,619 bytes,
+  `warnings: []`; re-import `info` reads the same 4000×3000 artboard.
+- `effectcraft-cli render-frame --comp 517 --time 2.5 --max-side 256 --transparent`
+  → 256×144 PNG in **553 ms**, headless; image inspected.
+- No AppImage is used. ARM64 AppImage builds remain unavailable upstream.
+
+### 10.4 Native animation QA
+
+Command: `python3 scripts/mobile_animation_qa.py --out <dir> --max-side 384 --fps 16 --duration 2.0`
+
+Six canonical scenes (arcane circle, cyber shield, metallic emblem, gemstone, fire
+projectile, inventory UI), 32 frames each, transparent PNG + alpha WebM + 8×4 sprite
+sheets with 8 px gutters.
+
+- Harness result: **6 PASS, 0 WARN, 0 FAIL**; peak RSS **46.9 MB**; total 61.7 s.
+- Static parity MAD ≤ **0.0175 / 255**; no alpha-corner, premultiplied-alpha,
+  transparent-colour-leak or sprite-gutter violations.
+- Loop-seam ratios 0.59–2.49, below the harness WARN threshold; absolute gem seam is
+  0.99 luma levels.
+- `visual_qa` reports one **WARN** (gem, `edge_density=0.0036`, very low complexity).
+  Recorded as WARN; it is a single icon against a full-illustration threshold.
+- Owner independently inspected both alpha WebM files: native VP9, 16 fps, 2.0 s,
+  alpha present and decodable, 384 px preview resolution.
+
+Full details and visual observations (including the projectile's rotating-tail
+limitation) are in `docs/ANIMATION_QUALITY_REPORT.md`. Evidence:
+`/sdcard/Download/RAZ_Mobile/Animation_QA/`.
+
+### 10.5 Reproduce
+
+```bash
+cd ~/Raz_Vector
+source .venv/bin/activate
+bash scripts/run_all_tests.sh
+python3 scripts/smoke_art.py
+python3 scripts/mobile_animation_qa.py --out /sdcard/Download/RAZ_Mobile/Animation_QA \
+  --max-side 384 --fps 16 --duration 2.0
+```

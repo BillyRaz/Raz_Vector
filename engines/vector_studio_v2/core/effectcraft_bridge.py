@@ -1,9 +1,12 @@
 """Reusable Python EffectCraft Motion Graphics Backend & VectorCraft-to-EffectCraft Bridge.
 
 Features:
-- Persistent project-managed runtime (`runtime/bin/effectcraft-cli`) with automatic
-  read-only extraction from the user Downloads folder (or `RAZ_ART_DOWNLOADS_DIR`)
-  when an effectcraft-*.appimage is available.
+- Cross-platform CLI discovery (explicit `EFFECTCRAFT_CLI`, persistent
+  `runtime/bin/effectcraft-cli`, system `PATH`, common install prefixes) with
+  automatic read-only AppImage extraction from the user Downloads folder (or
+  `RAZ_ART_DOWNLOADS_DIR`) when an effectcraft-*.appimage is available. This is an
+  optional interoperability backend; the native V1/V2 Scene+Cairo animator remains
+  the primary animation architecture.
 - VectorCraft-to-EffectCraft bridge: exports every semantic layer of a canonical `Scene`
   into isolated transparent pure-vector SVGs (same viewBox for exact alignment) and
   imports each layer independently into EffectCraft so components animate individually.
@@ -35,6 +38,9 @@ from exporters.svg import export_svg
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DOWNLOADS_DIR = Path(os.environ.get("RAZ_ART_DOWNLOADS_DIR", str(Path.home() / "Downloads")))
 PERSISTENT_BIN_DIR = ROOT_DIR / "runtime" / "bin"
+CLI_ENV = "EFFECTCRAFT_CLI"
+APPIMAGE_ENV = "EFFECTCRAFT_APPIMAGE"
+_SYSTEM_PREFIXES = ("/usr/local/bin", "/usr/bin", "/opt/homebrew/bin", "/opt/local/bin")
 
 
 @dataclass
@@ -43,6 +49,7 @@ class EffectCraftInfo:
     version: str | None
     cli_path: Path | None
     available: bool
+    source: str | None = None
 
 
 @dataclass
@@ -64,15 +71,98 @@ def _version_key(path: Path) -> tuple[int, ...]:
     return tuple(int(g) for g in m.groups()) if m else (0, 0, 0)
 
 
+def _cli_names() -> list[str]:
+    if os.name == "nt":
+        return ["effectcraft-cli.exe", "effectcraft-cli"]
+    return ["effectcraft-cli"]
+
+
+def _as_executable(path: Path | None) -> Path | None:
+    if path is None:
+        return None
+    try:
+        if path.is_file() and (os.name == "nt" or os.access(path, os.X_OK)):
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def _persistent_cli() -> Path | None:
+    for name in _cli_names():
+        candidate = _as_executable(PERSISTENT_BIN_DIR / name)
+        if candidate is not None:
+            return candidate
+    return None
+
+
+def _path_cli() -> Path | None:
+    found = shutil.which("effectcraft-cli")
+    return _as_executable(Path(found)) if found else None
+
+
+def _system_cli() -> Path | None:
+    for prefix in _SYSTEM_PREFIXES:
+        for name in _cli_names():
+            candidate = _as_executable(Path(prefix) / name)
+            if candidate is not None:
+                return candidate
+    return None
+
+
+def find_effectcraft_cli() -> tuple[Path | None, str]:
+    """Locate effectcraft-cli, returning (path, discovery_source)."""
+    if os.name != "nt":
+        env_cli = os.environ.get(CLI_ENV)
+        if env_cli:
+            candidate = _as_executable(Path(env_cli))
+            if candidate is not None:
+                return candidate, f"env:{CLI_ENV}"
+
+    persistent = _persistent_cli()
+    if persistent is not None:
+        return persistent, "persistent-runtime"
+
+    on_path = _path_cli()
+    if on_path is not None:
+        return on_path, "system-path"
+
+    system = _system_cli()
+    if system is not None:
+        return system, "system-install"
+
+    return None, "unavailable"
+
+
+def _cli_version(cli: Path | None) -> str | None:
+    if cli is None:
+        return None
+    try:
+        proc = subprocess.run(
+            [str(cli), "--version"], capture_output=True, text=True, timeout=15
+        )
+    except Exception:
+        return None
+    m = re.search(r"(\d+\.\d+\.\d+)", (proc.stdout or "") + (proc.stderr or ""))
+    return m.group(1) if m else None
+
+
 def find_effectcraft_appimage(executable_only: bool = False) -> Path | None:
-    env_override = os.environ.get("EFFECTCRAFT_APPIMAGE")
+    if os.name == "nt":
+        return None  # AppImage is a Linux format; Windows uses the CLI/exe path.
+
+    env_override = os.environ.get(APPIMAGE_ENV)
     if env_override:
         p = Path(env_override)
         if p.is_file():
             return p
-    if not DOWNLOADS_DIR.is_dir():
-        return None
-    cands = [p for p in DOWNLOADS_DIR.glob("effectcraft*.appimage") if p.is_file()]
+
+    search_dirs = [DOWNLOADS_DIR, Path.home() / "Applications", Path("/opt")]
+    cands: list[Path] = []
+    for d in search_dirs:
+        if d.is_dir():
+            for pattern in ("effectcraft*.appimage", "effectcraft*.AppImage"):
+                cands.extend(p for p in d.glob(pattern) if p.is_file())
     if executable_only:
         cands = [p for p in cands if os.access(p, os.X_OK)]
     if not cands:
@@ -81,17 +171,11 @@ def find_effectcraft_appimage(executable_only: bool = False) -> Path | None:
     return cands[0]
 
 
-def ensure_effectcraft_cli() -> Path | None:
-    """Return persistent runtime/bin/effectcraft-cli, auto-extracting from AppImage if missing."""
-    persistent = PERSISTENT_BIN_DIR / "effectcraft-cli"
-    if persistent.is_file() and os.access(persistent, os.X_OK):
-        return persistent
-
-    app = find_effectcraft_appimage(executable_only=True)
-    if app is None:
+def _extract_cli_from_appimage(app: Path) -> Path | None:
+    if not os.access(app, os.X_OK):
         return None
-
     PERSISTENT_BIN_DIR.mkdir(parents=True, exist_ok=True)
+    target = PERSISTENT_BIN_DIR / "effectcraft-cli"
     with tempfile.TemporaryDirectory(prefix="raz_ec_extract_") as tmp:
         proc = subprocess.run(
             [str(app), "--appimage-extract", "usr/bin/effectcraft-cli"],
@@ -101,20 +185,39 @@ def ensure_effectcraft_cli() -> Path | None:
         )
         extracted = Path(tmp) / "squashfs-root" / "usr" / "bin" / "effectcraft-cli"
         if proc.returncode == 0 and extracted.is_file():
-            shutil.copy2(extracted, persistent)
-            persistent.chmod(0o755)
-            return persistent
+            shutil.copy2(extracted, target)
+            target.chmod(0o755)
+            return target
+    return None
+
+
+def ensure_effectcraft_cli() -> Path | None:
+    """Return a usable effectcraft-cli from PATH, persistent runtime, or AppImage."""
+    cli, _source = find_effectcraft_cli()
+    if cli is not None:
+        return cli
+    app = find_effectcraft_appimage(executable_only=True)
+    if app is not None:
+        return _extract_cli_from_appimage(app)
     return None
 
 
 def detect_effectcraft() -> EffectCraftInfo:
     app = find_effectcraft_appimage()
-    ver = None
-    if app:
+    cli, source = find_effectcraft_cli()
+    if cli is None and app is not None:
+        cli = _extract_cli_from_appimage(app)
+        if cli is not None:
+            source = "appimage-extracted"
+
+    ver = _cli_version(cli)
+    if ver is None and app:
         m = re.search(r"(\d+\.\d+\.\d+)", app.name)
         ver = m.group(1) if m else None
-    cli = ensure_effectcraft_cli()
-    return EffectCraftInfo(appimage_path=app, version=ver, cli_path=cli, available=bool(app or cli))
+
+    return EffectCraftInfo(
+        appimage_path=app, version=ver, cli_path=cli, available=bool(app or cli), source=source
+    )
 
 
 def export_scene_layers_to_svgs(scene: Scene, out_dir: str | Path) -> list[tuple[str, Path]]:

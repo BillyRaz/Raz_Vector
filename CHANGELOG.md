@@ -5,6 +5,61 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [Unreleased] — 2026-12-14 — Android ARM64 verification & native animation quality
+
+On-device verification of the existing engines, plus the fixes needed to make V2's
+gradient/material animation path usable. V1's animator is intentionally unchanged.
+
+### Added
+
+- `scripts/mobile_animation_qa.py` — six-case native V2 animation QA harness
+  (arcane circle, cyber shield, metallic emblem, gemstone, projectile, inventory UI).
+  Renders transparent PNG sequences, alpha WebM, padded 8×4 sprite sheets, static
+  parity, alpha/fringe checks, temporal/loop-seam analysis and scale previews.
+- `docs/ANIMATION_QUALITY_REPORT.md` — per-case results, visual review, defects and
+  remaining limitations. Evidence exported to `/sdcard/Download/RAZ_Mobile/`.
+- `LayerAnimSpec.sequential_min_alpha` in the V2 animator (default `0.28`, preserving
+  existing choreography) so sequential waves can be tuned without flicker.
+- `build_flipbook_sheet(..., padding=)` in `core/textures_vfx.py` (default `0`,
+  preserving old behaviour) to leave transparent gutters and stop texture bleed.
+- Robust VectorCraft/EffectCraft CLI discovery in both engines: persistent runtime →
+  PATH → system prefixes → AppImage extraction, with Windows/AppImage guards.
+- `doctor` now reports each external CLI's `source` and `version` (V1 and V2).
+
+### Fixed
+
+- V2 animator now resolves `Style(fill='url(#grad)')` and `stroke='url(#grad)'` against
+  `Scene.gradients` instead of trying to parse the URL as a hex colour.
+- Gradient stop opacity, spread modes and colour-shift blending now apply to fills and
+  strokes; animated frames match the static rsvg render at ≤0.0175 MAD.
+- `_render_path_cairo` receives the scene so gradient/material paints resolve per frame.
+- Alpha sprite-sheet export no longer packs cells edge-to-edge when `padding` is used.
+
+### Verified on Android ARM64 (Ubuntu 26.04 PRoot)
+
+- `bash scripts/run_all_tests.sh` → **ALL SUITES PASSED**: 46 tests, 42 passed,
+  4 skipped by design.
+- `python3 scripts/smoke_art.py` → **16/16 checks passed** (pure-vector EPS,
+  Ghostscript QA, deterministic seed, alpha, 5 texture maps, Game Art sprites).
+- Three `doctor` runs OK; native VectorCraft `0.25.3` and EffectCraft `0.26.0`
+  live convert / headless render-frame (553 ms at 256×144).
+- Six animation cases: **6 PASS**, 32 frames each at 384 px / 16 fps / 2 s;
+  peak RSS 46.9 MB; zero alpha, parity or sprite-gutter failures.
+- Owner independently inspected both alpha WebM files: VP9, 16 fps, 2.0 s,
+  alpha decodable, 384 px.
+
+### Known / not claimed
+
+- Gemstone `visual_qa` is **WARN** (`edge_density=0.0036`); recorded, not upgraded.
+- Projectile flame tail sweeps visibly at mid-rotation; artistic limitation recorded.
+- V2 12-asset benchmark, Game Art UI kit/atlas/Unity export, 1080p animation and
+  Unity import were not run on the device.
+- ARM64 AppImage builds are still unavailable; only native Linux CLIs are used.
+- Illustrator EPS compatibility remains `unverified`; marketplace acceptance is not
+  claimed.
+
+---
+
 ## [1.0.0] — 2026-12-13 — Consolidation & portability migration
 
 First commit of the unified repository. This is a **migration and preservation** release:

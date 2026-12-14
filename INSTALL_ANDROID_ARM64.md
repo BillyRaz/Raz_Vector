@@ -4,11 +4,16 @@ Target device class: Android phone/tablet used as a mobile workstation, ARM64,
 ~8 GB RAM, no guaranteed GPU acceleration, Python 3.14, Blender 5.0, Godot 4.8,
 OpenCode.
 
-> **Status: installation path documented, NOT yet verified end-to-end.**
-> Every command below is the ARM64/Linux equivalent of the verified Steam Deck
-> install. Nothing here has been executed on the target device by the migration
-> author. Do not claim ARM64 support until `scripts/smoke_art.py` passes on the
-> phone. See `MOBILE_COMPATIBILITY.md` for the honest status matrix.
+> **Status: verified end-to-end on Android ARM64 (Ubuntu 26.04 PRoot), 2026-12-14.**
+> Environment: Python 3.14.4 in the repository venv, pycairo 1.29.2, Cairo 1.29.2,
+> rsvg-convert 2.61.3, Ghostscript 10.06.0, FFmpeg 8.0.1, 7.5 GB RAM.
+> `run_all_tests.sh` passed (46 tests, 42 passed, 4 skipped), `smoke_art.py`
+> passed **16/16**, and six native V2 animation cases rendered on-device. Evidence:
+> `/sdcard/Download/RAZ_Mobile/Animation_QA/`; details in `docs/VERIFICATION.md` §10
+> and `docs/ANIMATION_QUALITY_REPORT.md`.
+>
+> **Venv is mandatory.** The system `python3` on this image does not import pycairo.
+> Run `source .venv/bin/activate` (or `.venv/bin/python3`) before any engine command.
 
 Everything runs on CPU. The engines are pure Python + Cairo; there is no CUDA, no
 Metal, no external API.
@@ -107,9 +112,21 @@ python3 engines/vector_studio_v2/raz_art.py doctor
 python3 engines/game_art_studio/raz_game_art.py doctor
 ```
 
-You should see `cairo` populated, `rsvg_convert` and `ghostscript` paths present.
-`vectorcraft`/`effectcraft` will be `false` — ARM64 AppImages are not published
-upstream; that is expected and does not block SVG/EPS/PNG output.
+You should see `cairo` populated, `rsvg_convert` and `ghostscript` paths present, and
+`vectorcraft`/`effectcraft` **available: true** with versions. On the verified device
+they resolve to native Linux ARM64 binaries at `/usr/bin` (symlinked from each
+engine's `runtime/bin/`): VectorCraft `0.25.3`, EffectCraft `0.26.0`.
+
+There is still no ARM64 AppImage upstream; the AppImage column stays unavailable.
+The native CLI is a different distribution and does not block SVG/EPS/PNG output.
+
+If `python3 -c "import cairo"` fails, you are using the system interpreter instead of
+the venv:
+
+```bash
+source .venv/bin/activate
+python3 -c "import cairo; print(cairo.version)"
+```
 
 ## 6. First artwork on the phone
 
@@ -141,6 +158,7 @@ python3 raz_game_art.py build-item --item sword --theme dark_fantasy_gothic \
 | EPS + Ghostscript QA | keep enabled, it is the only real compliance check | `gs` is CPU-bound but single-asset |
 | Procedural textures | `--size 512` (max 1024) | Sobel normal + mask generation is the heaviest operation in V2 (~9 s at desktop scale for stone) |
 | VFX flipbooks | 4×4 frames at 128 px | 16 frames × 1024² would exhaust memory |
+| Animation QA / previews | 384 px side, 16 fps, 2 s = 32 frames, one job | measured 61.7 s for 6 cases, peak 46.9 MB |
 | Motion/MP4 | 640×360 preview before 1080p | ffmpeg on ARM without hardware encode is slow |
 | Batch runs | one collection at a time, `--stage samples` | avoids swap thrash on 8 GB |
 
@@ -157,17 +175,28 @@ Practical tips:
 
 ```bash
 cd ~/Raz_Vector
+source .venv/bin/activate
 bash scripts/run_all_tests.sh
 python3 scripts/smoke_art.py
+python3 scripts/mobile_animation_qa.py \
+  --out /sdcard/Download/RAZ_Mobile/Animation_QA \
+  --max-side 384 --fps 16 --duration 2.0
 ```
 
-Report the result — including failures — back into `docs/VERIFICATION.md`. That is
-what converts ARM64 from "installable" to "verified".
+Recorded on 2026-12-14: `ALL SUITES PASSED` (46 tests, 42 passed, 4 skipped),
+`16/16 checks passed`, and six animation cases with 6 PASS in the harness. The
+per-case parity, alpha, sprite-gutter and loop-seam numbers are in
+`docs/ANIMATION_QUALITY_REPORT.md`; do not convert a WARN into a PASS.
+
+Keep the exported evidence on `/sdcard/Download/...` for owner review. Re-run and
+update `docs/VERIFICATION.md` if the device, Python or Cairo version changes.
 
 ## 9. Known ARM64 risks to watch
 
-1. **pycairo wheel availability.** PyPI has no Linux ARM64 wheel; you are building from
-   source. `libcairo2-dev` + `pkg-config` + `build-essential` are mandatory.
+1. **pycairo is only in the venv.** On the verified device the venv has pycairo 1.29.2,
+   but `/usr/bin/python3` does not, so a bare `python3` fails with
+   `ModuleNotFoundError: No module named 'cairo'`. Activate `.venv` first. If building
+   from source, `libcairo2-dev` + `pkg-config` + `build-essential` are mandatory.
 2. **PRoot syscall quirks.** Some tools probe `/proc` oddly under PRoot. If `gs` or
    `rsvg-convert` crashes on start, try `proot-distro login ubuntu --isolated` or run
    that single command outside PRoot via Termux's native package

@@ -209,8 +209,14 @@ def build_flipbook_sheet(
     cols: int = 4,
     rows: int = 4,
     cell_size: int = 256,
+    padding: int = 0,
 ) -> dict[str, Any]:
-    """Pack a sequence of transparent PNG frames into a Unity-ready NxM VFX flipbook sprite sheet."""
+    """Pack a sequence of transparent PNG frames into a Unity-ready NxM VFX flipbook sprite sheet.
+
+    ``padding`` insets each frame inside its cell, leaving transparent gutters that
+    prevent texture bleeding when the sheet is sampled with filtered UVs. Default
+    ``0`` preserves the original tight packing behaviour.
+    """
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet_w, sheet_h = cols * cell_size, rows * cell_size
@@ -220,14 +226,16 @@ def build_flipbook_sheet(
     ctx.paint()
     ctx.set_operator(cairo.OPERATOR_OVER)
 
+    pad = max(0, min(int(padding), max(0, cell_size // 2 - 1)))
+    inner = max(1, cell_size - 2 * pad)
     count = min(len(frame_paths), cols * rows)
     for idx in range(count):
         r, c = divmod(idx, cols)
         img = cairo.ImageSurface.create_from_png(str(frame_paths[idx]))
         iw, ih = img.get_width(), img.get_height()
-        sc = min(cell_size / max(1, iw), cell_size / max(1, ih))
-        ox = c * cell_size + (cell_size - iw * sc) * 0.5
-        oy = r * cell_size + (cell_size - ih * sc) * 0.5
+        sc = min(inner / max(1, iw), inner / max(1, ih))
+        ox = c * cell_size + pad + (inner - iw * sc) * 0.5
+        oy = r * cell_size + pad + (inner - ih * sc) * 0.5
         ctx.save()
         ctx.translate(ox, oy)
         ctx.scale(sc, sc)
@@ -242,6 +250,7 @@ def build_flipbook_sheet(
         "cols": cols,
         "rows": rows,
         "cell_size": cell_size,
+        "padding": pad,
         "sheet_width": sheet_w,
         "sheet_height": sheet_h,
     }

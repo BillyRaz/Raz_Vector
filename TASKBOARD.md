@@ -2,7 +2,7 @@
 
 Living status of the RAZ Vector system. Update in the same commit that changes reality.
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 
 ---
 
@@ -22,28 +22,39 @@ Living status of the RAZ Vector system. Update in the same commit that changes r
 | 10 | Example gallery from real runs | ✅ Done | `examples/gallery/` |
 | 11 | Skill install tooling | ✅ Done | `scripts/install_skills.sh` |
 | 12 | Full test suite | ✅ 46 tests | `bash scripts/run_all_tests.sh` |
+| 25 | V2 animator gradient/material support | ✅ Fixed | `core/animator.py`; parity MAD ≤0.0175 |
+| 26 | Native V2 animation QA on Android | ✅ 6/6 PASS | `docs/ANIMATION_QUALITY_REPORT.md` |
+| 27 | Owner-side WebM inspection | ✅ Confirmed | VP9, 16 fps, 2.0 s, alpha, 384 px |
 
-## Next — mobile handoff (highest priority)
+## Mobile handoff — verified on device (2026-12-14)
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 13 | Install on Android ARM64 (Termux + PRoot Ubuntu 26.04) | ✅ Done | Python 3.14.4 venv, Cairo 1.29.2 |
+| 14 | Run `scripts/run_all_tests.sh` on ARM64 | ✅ 46 tests, 42 pass, 4 skip | `docs/VERIFICATION.md` §10.1 |
+| 15 | Run `scripts/smoke_art.py` on ARM64 | ✅ 16/16 | §10.2 |
+| 16 | Profile animation memory/timing on 8 GB device | ✅ Peak 46.9 MB, 61.7 s / 6 cases | §10.4 |
+| 17 | Record ARM64 timings in `docs/VERIFICATION.md` | ✅ Done | §10 |
+| 18 | Verify native VectorCraft/EffectCraft CLIs | ✅ 0.25.3 / 0.26.0, live convert/render | §10.3 |
+
+## Remaining mobile / cross-platform
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 13 | Install on Android ARM64 (Termux + PRoot Ubuntu) | ⏳ Not started | `INSTALL_ANDROID_ARM64.md` |
-| 14 | Run `scripts/run_all_tests.sh` on ARM64 | ⏳ Not started | acceptance gate for the matrix |
-| 15 | Run `scripts/smoke_art.py` on ARM64 | ⏳ Not started | 16 checks, incl. Ghostscript + alpha |
-| 16 | Profile texture/VFX memory on 8 GB device | ⏳ Not started | cap at 512–1024 px |
-| 17 | Record ARM64 timings in `docs/VERIFICATION.md` | ⏳ Not started | converts ⚠️ to ✅ |
-| 18 | Verify Windows route A | ⏳ Not started | `INSTALL_WINDOWS.md` |
+| 19 | V2 12-asset benchmark on ARM64 | ⏳ Not run | would complete benchmark timing claim |
+| 20 | Game Art UI kit / atlas / Unity export on ARM64 | ⏳ Not run | single sprites and UI scenes verified |
+| 21 | Verify Windows route A | ⏳ Not started | `INSTALL_WINDOWS.md` |
 
 ## Next — production
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 19 | Authorise / retire the 5 V2 benchmark WARN assets | ⏳ Owner decision | WARNs are heuristic, renders inspected |
-| 20 | Studio-owner review of a 24-asset commercial sample | ⏳ Awaiting owner | required by `ARTISTIC_ACCEPTANCE_GATE.md` |
-| 21 | Regenerate published V1 volumes from this repo | ⏳ Not started | off-repo until output parity is confirmed |
-| 22 | Verify EPS opening in Illustrator 8/10 | ⏳ Not possible on Linux | keep `unverified` until a Windows/macOS check exists |
-| 23 | Unity import into an isolated project | ⏳ Not started | needs explicit owner authorization |
-| 24 | Decide whether to vendor Vector Craft CLI | ⏳ Owner decision | 127 MB/binary, no ARM64 build |
+| 28 | Authorise / retire the 5 V2 benchmark WARN assets | ⏳ Owner decision | WARNs are heuristic, renders inspected |
+| 29 | Studio-owner review of a 24-asset commercial sample | ⏳ Awaiting owner | required by `ARTISTIC_ACCEPTANCE_GATE.md` |
+| 30 | Regenerate published V1 volumes from this repo | ⏳ Not started | off-repo until output parity is confirmed |
+| 31 | Verify EPS opening in Illustrator 8/10 | ⏳ Not possible on Linux | keep `unverified` until a Windows/macOS check exists |
+| 32 | Unity import into an isolated project | ⏳ Not started | needs explicit owner authorization |
+| 33 | Decide whether to vendor Vector Craft CLI | ⏳ Owner decision | native CLI already verified; vendoring 127 MB not required |
 
 ## Deferred / explicitly out of scope
 

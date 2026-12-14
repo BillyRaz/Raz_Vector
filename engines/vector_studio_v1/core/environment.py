@@ -82,6 +82,7 @@ def run_doctor() -> dict[str, Any]:
             "version": vc.version,
             "appimage": str(vc.appimage_path) if vc.appimage_path else None,
             "cli": str(vc.cli_path) if vc.cli_path else None,
+            "source": vc.source,
             "persistent_runtime": bool(vc.cli_path and "runtime/bin" in str(vc.cli_path)),
         },
         "effectcraft": {
@@ -89,6 +90,7 @@ def run_doctor() -> dict[str, Any]:
             "version": ec.version,
             "appimage": str(ec.appimage_path) if ec.appimage_path else None,
             "cli": str(ec.cli_path) if ec.cli_path else None,
+            "source": ec.source,
             "persistent_runtime": bool(ec.cli_path and "runtime/bin" in str(ec.cli_path)),
         },
         "existing_raz_assets": {

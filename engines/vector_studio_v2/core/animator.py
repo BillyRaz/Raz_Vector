@@ -14,6 +14,7 @@ Supports:
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -23,8 +24,16 @@ from typing import Any, Callable
 import cairo
 
 from core.color import Color, parse_color
+from core.gradients import GradientDef, RadialGradientDef
 from core.scene import Group, PathNode, Scene
 from core.transform import Transform
+
+_URL_GRADIENT_RE = re.compile(r"url\(\s*#([^)\s]+)\s*\)")
+_CAIRO_EXTEND = {
+    "pad": cairo.EXTEND_PAD,
+    "repeat": cairo.EXTEND_REPEAT,
+    "reflect": cairo.EXTEND_REFLECT,
+}
 
 
 @dataclass
@@ -34,12 +43,109 @@ class LayerAnimSpec:
     pulse_freq: int = 1  # integer cycles per loop
     color_shift_hex: str | None = None  # optional target accent color to blend toward/back
     sequential_children: bool = False  # sequentially activate/highlight child groups
+    sequential_min_alpha: float = 0.28  # alpha floor for the sequential activation wave
     path_reveal: bool = False  # animate stroke dashoffset / reveal
 
 
 def _apply_matrix(ctx: cairo.Context, tf: Transform) -> None:
     if not tf.is_identity():
         ctx.transform(cairo.Matrix(tf.a, tf.b, tf.c, tf.d, tf.e, tf.f))
+
+
+def _resolve_paint(value: str | None, scene: Scene) -> tuple[str, Any] | None:
+    """Resolve a Style paint value to ('color', Color) or ('gradient', GradientDef)."""
+    if not value:
+        return None
+    s = value.strip()
+    if s.lower() in ("none", "transparent", ""):
+        return None
+    m = _URL_GRADIENT_RE.fullmatch(s)
+    if m:
+        grad = scene.gradients.get(m.group(1))
+        return ("gradient", grad) if grad is not None else None
+    try:
+        col = parse_color(s)
+    except ValueError:
+        return None
+    return ("color", col) if col is not None else None
+
+
+def _cairo_gradient_pattern(
+    ctx: cairo.Context,
+    scene: Scene,
+    grad: GradientDef,
+    alpha: float,
+    shift_color: Color | None,
+    blend_t: float,
+) -> cairo.Pattern:
+    """Build an objectBoundingBox/userSpaceOnUse Cairo pattern for a scene gradient.
+
+    Gradient stop alphas are modulated by the caller's effective alpha so the
+    native animator preserves the same alpha compositing as the SVG exporter.
+    """
+    if grad.units == "userSpaceOnUse":
+        ox, oy, bw, bh = 0.0, 0.0, 1.0, 1.0
+        use_bbox = False
+    else:
+        x0, y0, x1, y1 = ctx.path_extents()
+        ox, oy = x0, y0
+        bw = max(1e-6, x1 - x0)
+        bh = max(1e-6, y1 - y0)
+        use_bbox = True
+
+    # cairo_pattern_set_matrix maps user space -> pattern space, so to map the
+    # unit bounding box onto a shape we store the inverse of that bbox transform.
+    bbox_matrix = cairo.Matrix(1.0 / bw, 0.0, 0.0, 1.0 / bh, -ox / bw, -oy / bh)
+
+    if isinstance(grad, RadialGradientDef):
+        fx = grad.fx if grad.fx is not None else grad.cx
+        fy = grad.fy if grad.fy is not None else grad.cy
+        pat = cairo.RadialGradient(fx, fy, 0.0, grad.cx, grad.cy, max(1e-6, grad.r))
+        if use_bbox:
+            pat.set_matrix(bbox_matrix)
+    else:
+        pat = cairo.LinearGradient(grad.x1, grad.y1, grad.x2, grad.y2)
+        if use_bbox:
+            pat.set_matrix(bbox_matrix)
+
+    for stop in sorted(grad.stops, key=lambda s: s.offset):
+        try:
+            col = parse_color(stop.color)
+        except ValueError:
+            continue
+        if col is None:
+            continue
+        if shift_color is not None and blend_t > 0.0:
+            col = col.blend(shift_color, blend_t)
+        offset = min(1.0, max(0.0, float(stop.offset)))
+        pat.add_color_stop_rgba(offset, col.r, col.g, col.b, col.a * stop.opacity * alpha)
+
+    pat.set_extend(_CAIRO_EXTEND.get(grad.spread, cairo.EXTEND_PAD))
+    return pat
+
+
+def _set_paint_source(
+    ctx: cairo.Context,
+    scene: Scene,
+    paint: str | None,
+    alpha: float,
+    shift_color: Color | None,
+    blend_t: float,
+) -> bool:
+    """Set a solid or gradient source; return False if the paint cannot be resolved."""
+    resolved = _resolve_paint(paint, scene)
+    if resolved is None:
+        return False
+    kind, obj = resolved
+    if kind == "color":
+        col: Color = obj
+        if shift_color is not None:
+            col = col.blend(shift_color, blend_t)
+        ctx.set_source_rgba(col.r, col.g, col.b, col.a * alpha)
+        return True
+    pat = _cairo_gradient_pattern(ctx, scene, obj, alpha, shift_color, blend_t)
+    ctx.set_source(pat)
+    return True
 
 
 def _trace_commands(ctx: cairo.Context, cmds: list, reveal_fraction: float | None = None) -> None:
@@ -106,19 +212,21 @@ def _render_group_cairo(
             # Smooth travelling activation wave across sequential children (e.g. runes/nodes)
             phase = ((idx / n_children) - t) % 1.0
             dist = min(phase, 1.0 - phase)
-            wave = max(0.28, math.exp(-((dist * 6.5) ** 2)))
+            floor = min(1.0, max(0.0, spec.sequential_min_alpha))
+            wave = max(floor, math.exp(-((dist * 6.5) ** 2)))
             child_alpha *= wave
 
         if isinstance(child, Group):
             _render_group_cairo(ctx, scene, child, t, layer_specs, child_alpha, highlight_color, reveal_frac)
         else:
-            _render_path_cairo(ctx, child, t, child_alpha, highlight_color, reveal_frac)
+            _render_path_cairo(ctx, scene, child, t, child_alpha, highlight_color, reveal_frac)
 
     ctx.restore()
 
 
 def _render_path_cairo(
     ctx: cairo.Context,
+    scene: Scene,
     node: PathNode,
     t: float,
     alpha: float,
@@ -139,11 +247,7 @@ def _render_path_cairo(
     blend_t = 0.45 * (0.5 - 0.5 * math.cos(2.0 * math.pi * t))
 
     if st.has_fill():
-        col = parse_color(st.fill)
-        if col is not None:
-            if shift_color is not None:
-                col = col.blend(shift_color, blend_t)
-            ctx.set_source_rgba(col.r, col.g, col.b, col.a * st.fill_opacity * alpha)
+        if _set_paint_source(ctx, scene, st.fill, st.fill_opacity * alpha, shift_color, blend_t):
             ctx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD if st.fill_rule == "evenodd" else cairo.FILL_RULE_WINDING)
             if st.has_stroke():
                 ctx.fill_preserve()
@@ -151,11 +255,7 @@ def _render_path_cairo(
                 ctx.fill()
 
     if st.has_stroke():
-        col = parse_color(st.stroke)
-        if col is not None:
-            if shift_color is not None:
-                col = col.blend(shift_color, blend_t)
-            ctx.set_source_rgba(col.r, col.g, col.b, col.a * st.stroke_opacity * alpha)
+        if _set_paint_source(ctx, scene, st.stroke, st.stroke_opacity * alpha, shift_color, blend_t):
             ctx.set_line_width(st.stroke_width)
             cap = {"butt": cairo.LINE_CAP_BUTT, "round": cairo.LINE_CAP_ROUND, "square": cairo.LINE_CAP_SQUARE}.get(st.stroke_linecap, cairo.LINE_CAP_ROUND)
             join = {"miter": cairo.LINE_JOIN_MITER, "round": cairo.LINE_JOIN_ROUND, "bevel": cairo.LINE_JOIN_BEVEL}.get(st.stroke_linejoin, cairo.LINE_JOIN_ROUND)
