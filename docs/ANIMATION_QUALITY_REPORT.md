@@ -154,7 +154,7 @@ outline/shadow. Drawn on black it has no white halo; on white it has no black fr
 ## 7. Reproduction
 
 ```bash
-cd /root/RAZ_STUDIO/tools/Raz_Vector
+cd ~/Raz_Vector
 source .venv/bin/activate          # required: pycairo lives in the venv
 python3 scripts/mobile_animation_qa.py \
   --out /sdcard/Download/RAZ_Mobile/Animation_QA \

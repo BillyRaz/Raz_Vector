@@ -116,7 +116,7 @@ All commands below were executed on 2026-12-14 from the repository root. Activat
 of the venv is required:
 
 ```bash
-cd /root/RAZ_STUDIO/tools/Raz_Vector
+cd ~/Raz_Vector
 source .venv/bin/activate
 
 python3 engines/vector_studio_v1/raz_vector.py doctor

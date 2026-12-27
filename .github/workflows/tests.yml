@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install system requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3 python3-venv python3-dev build-essential pkg-config \
+            libcairo2-dev librsvg2-bin ghostscript ffmpeg \
+            libjpeg-turbo-progs poppler-utils fonts-dejavu-core
+
+      - name: Create Python environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements/base.txt
+
+      - name: Doctor checks
+        run: |
+          source .venv/bin/activate
+          python3 engines/vector_studio_v1/raz_vector.py doctor
+          python3 engines/vector_studio_v2/raz_art.py doctor
+          python3 engines/game_art_studio/raz_game_art.py doctor
+
+      - name: Run test suites
+        run: |
+          source .venv/bin/activate
+          bash scripts/run_all_tests.sh
+
+      - name: Run end-to-end smoke test
+        run: |
+          source .venv/bin/activate
+          python3 scripts/smoke_art.py

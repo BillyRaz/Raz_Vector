@@ -1,18 +1,28 @@
-# System tools (install with your package manager, not pip)
+# RAZ Vector — system tools (install with your OS package manager, not pip)
 #
-# REQUIRED for PNG previews and QA
-#   cairo            libcairo2 (Linux) / cairo via Homebrew or MSYS2 (Windows)
-#   pkg-config       needed to build pycairo from source
+# Python requirement: Python 3.10+ (verified on 3.14)
+# Python package:     pycairo>=1.26  (see requirements/base.txt)
 #
-# STRONGLY RECOMMENDED
-#   rsvg-convert     librsvg2-bin          SVG -> PNG rendering used by Game Art Studio
-#   ghostscript      ghostscript           EPS syntax + render validation (V1/V2 stock profiles)
+# REQUIRED TO BUILD/IMPORT PYCAIRO
+#   cairo            libcairo2-dev (Debian/Ubuntu) / cairo (Arch) / cairo-devel (Fedora)
+#   pkg-config       pkg-config / pkgconf — needed to find Cairo when pip builds pycairo
+#   C compiler       build-essential / base-devel if no pycairo wheel is available
+#
+# REQUIRED FOR FULL PNG / SPRITE OUTPUT
+#   rsvg-convert     librsvg2-bin (Debian/Ubuntu) / librsvg (Arch) / librsvg2-tools (Fedora)
+#                    SVG -> PNG previews in V1/V2 and mandatory Game Art sprite renderer
+#
+# REQUIRED FOR EPS QA AND EPS RENDERING
+#   ghostscript      ghostscript (provides `gs`) — EPS syntax + render validation
+#
+# REQUIRED FOR MOTION / VFX VIDEO (OPTIONAL FOR STATIC ART)
+#   ffmpeg           ffmpeg — MP4/WebM/GIF export, animation previews and JPEG fallback
 #
 # OPTIONAL
-#   ffmpeg           ffmpeg                motion-graphics MP4/WebM + VFX video
-#   cjpeg            libjpeg-turbo-progs   JPEG output
-#   pdftoppm         poppler-utils         PDF raster checks
-#   inkscape         inkscape              extra SVG preview backend (auto-detected)
+#   cjpeg            libjpeg-turbo-progs / libjpeg-turbo — alternative JPEG encoder
+#   pdftoppm         poppler-utils / poppler — PDF raster checks
+#   inkscape         inkscape — extra SVG preview backend (auto-detected)
+#   fonts            ttf-dejavu / noto-fonts / fonts-dejavu-core — readable text fallback
 #
 # OPTIONAL THIRD-PARTY RUNTIMES (not bundled, never vendored)
 #   Vector Craft     https://github.com/storytold/vectorcraft   (MIT OR Apache-2.0)

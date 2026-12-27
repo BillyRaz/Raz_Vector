@@ -11,7 +11,7 @@ Reference environment: SteamOS 3.x (Arch-based), Python 3.14.6, Cairo 1.29, Ghos
 
 ```bash
 sudo pacman -S --needed \
-  python python-pip python-cairo \
+  python python-pip cairo pkgconf \
   librsvg ghostscript ffmpeg libjpeg-turbo poppler
 ```
 
